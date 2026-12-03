@@ -65,15 +65,16 @@ class DataExporter:
                 )
                 f.write(f"@{coord_str} \n")
                 for row in group.itertuples(index=False):
-                    # itertuples возвращает NamedTuple, доступ по индексу полей
-                    sent_date = row.__getattribute__(col_sent)
+                    # getattr работает с кириллическими именами полей NamedTuple
+                    # __getattribute__ — нет
+                    sent_date = getattr(row, col_sent)
                     if isinstance(sent_date, pd.Timestamp):
                         sent_date = sent_date.strftime("%Y-%m-%d")
                     else:
                         sent_date = str(sent_date).split(" ")[0]
-                    module = row.__getattribute__(col_module)
-                    task = row.__getattribute__(col_task)
-                    link = row.__getattribute__(col_link)
+                    module = getattr(row, col_module)
+                    task = getattr(row, col_task)
+                    link = getattr(row, col_link)
                     f.write(f"{module}\t{task}\t{sent_date}\t{link}\n")
 
         logger.info("Сохранён TXT файл: %s (%d строк)", filepath, len(df_filtered))
