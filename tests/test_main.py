@@ -1,7 +1,7 @@
 """Тесты главного модуля (main.py)."""
+
 import datetime
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -37,23 +37,25 @@ def sample_modules_json(tmp_path):
 @pytest.fixture
 def sample_input_file(tmp_path):
     """Создает временный входной Excel-файл."""
-    df = pd.DataFrame({
-        "БЮ": ["ИТ-профессии - Рескилл", "ИТ-профессии - Апскилл", "Другое БЮ"],
-        "Продукт": ["APBI", "APBI", "N/A"],
-        "Модуль": ["tab", "dip-test", "sql"],
-        "Название задания": ["Задание 1", "Задание 2", "Задание 3"],
-        "Отправлена": [
-            datetime.date(2026, 7, 20),
-            datetime.date(2026, 7, 10),
-            datetime.date(2026, 7, 20),
-        ],
-        "Проверяющий": [None, "Иванов", "Петров"],
-        "Возможные проверяющие": ["Все", "Иванов", "Петров"],
-        "Ссылка на работу в ЛК эксперта": ["link1", "link2", "link3"],
-        "Ссылка на работу в админке": ["admin1", "admin2", "admin3"],
-        "Тип задания": ["ДЗ", "Диплом", "ДЗ"],
-        "coord_id": [100, 200, 300],
-    })
+    df = pd.DataFrame(
+        {
+            "БЮ": ["ИТ-профессии - Рескилл", "ИТ-профессии - Апскилл", "Другое БЮ"],
+            "Продукт": ["APBI", "APBI", "N/A"],
+            "Модуль": ["tab", "dip-test", "sql"],
+            "Название задания": ["Задание 1", "Задание 2", "Задание 3"],
+            "Отправлена": [
+                datetime.date(2026, 7, 20),
+                datetime.date(2026, 7, 10),
+                datetime.date(2026, 7, 20),
+            ],
+            "Проверяющий": [None, "Иванов", "Петров"],
+            "Возможные проверяющие": ["Все", "Иванов", "Петров"],
+            "Ссылка на работу в ЛК эксперта": ["link1", "link2", "link3"],
+            "Ссылка на работу в админке": ["admin1", "admin2", "admin3"],
+            "Тип задания": ["ДЗ", "Диплом", "ДЗ"],
+            "coord_id": [100, 200, 300],
+        }
+    )
     input_path = tmp_path / "input" / "Непроверенные_работы.xlsx"
     input_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_excel(input_path, index=False)
@@ -63,8 +65,8 @@ def sample_input_file(tmp_path):
 @pytest.fixture
 def config_monkeypatch(sample_calendar_json, sample_modules_json, sample_input_file, monkeypatch):
     """Мокает пути конфигурации на временные."""
-    import config
     import calendar_module
+    import config
     import processor
 
     config.INPUT_DIR = sample_input_file.parent / "input"
@@ -91,15 +93,18 @@ class TestExportSchedule:
 
     def test_dz_diploma_days(self):
         from config import Config
-        assert Config.CHECK_DAYS_DZ_DIPLOMA == {0, 2, 4}  # Пн, Ср, Пт
+
+        assert {0, 2, 4} == Config.CHECK_DAYS_DZ_DIPLOMA  # Пн, Ср, Пт
 
     def test_kurs_days(self):
         from config import Config
-        assert Config.CHECK_DAYS_KURS == {3}  # Чт
+
+        assert {3} == Config.CHECK_DAYS_KURS  # Чт
 
     def test_dz_diploma_weekday(self):
         """Проверка: Пн(0), Ср(2), Пт(4) должны входить в CHECK_DAYS_DZ_DIPLOMA."""
         from config import Config
+
         assert 0 in Config.CHECK_DAYS_DZ_DIPLOMA
         assert 2 in Config.CHECK_DAYS_DZ_DIPLOMA
         assert 4 in Config.CHECK_DAYS_DZ_DIPLOMA
@@ -107,11 +112,13 @@ class TestExportSchedule:
     def test_kurs_weekday(self):
         """Проверка: Чт(3) должно входить в CHECK_DAYS_KURS."""
         from config import Config
+
         assert 3 in Config.CHECK_DAYS_KURS
 
     def test_weekdays_not_in_dz_diploma(self):
         """Вт(1), Чт(3), Сб(5), Вс(6) НЕ должны входить в CHECK_DAYS_DZ_DIPLOMA."""
         from config import Config
+
         for d in [1, 3, 5, 6]:
             assert d not in Config.CHECK_DAYS_DZ_DIPLOMA
 

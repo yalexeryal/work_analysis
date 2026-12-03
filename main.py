@@ -2,12 +2,13 @@
 Главный модуль приложения.
 Оркестрирует работу всех компонентов: календарь, процессор, экспорт.
 """
+
 import datetime
 import sys
 from pathlib import Path
 
-from calendar_module import RussianCalendar, CalendarConfigError
-from config import Config, INPUT_DIR, OUTPUT_DIR
+from calendar_module import CalendarConfigError, RussianCalendar
+from config import INPUT_DIR, OUTPUT_DIR, Config
 from exporter import DataExporter
 from logger import logger
 from processor import DataProcessor, ModulesConfigError
@@ -23,7 +24,7 @@ def _clean_directory(directory: Path, keep_files: list[str] | None = None) -> No
             continue
         try:
             if item.is_dir():
-                for sub_item in item.rglob('*'):
+                for sub_item in item.rglob("*"):
                     if sub_item.is_file():
                         sub_item.unlink(missing_ok=True)
                 item.rmdir()
@@ -126,5 +127,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     from logger import setup_logging
+
     setup_logging()
     main()

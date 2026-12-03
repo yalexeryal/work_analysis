@@ -7,11 +7,12 @@ GUI-редактор конфигурационных JSON-файлов.
 Запуск:
     python gui_config_editor.py
 """
+
 import datetime
 import json
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
 from pathlib import Path
+from tkinter import messagebox, simpledialog, ttk
 
 from config import CALENDAR_JSON, MODULES_JSON
 
@@ -24,7 +25,7 @@ def load_json(path: Path) -> dict:
     if not path.exists():
         return {}
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except (json.JSONDecodeError, OSError) as e:
         messagebox.showerror("Ошибка чтения", f"{path.name}:\n{e}")
@@ -76,23 +77,20 @@ class CalendarTab(ttk.Frame):
         left = ttk.LabelFrame(self, text="🎉 Праздничные дни (holidays)")
         left.pack(side="left", fill="both", expand=True, padx=5, pady=5)
 
-        self.holidays_tree = self._make_list_block(
-            left, "holidays", on_add=self._add_holiday
-        )
+        self.holidays_tree = self._make_list_block(left, "holidays", on_add=self._add_holiday)
 
         # === Правая часть: Рабочие субботы ===
         right = ttk.LabelFrame(self, text="💼 Рабочие субботы (extra_days)")
         right.pack(side="left", fill="both", expand=True, padx=5, pady=5)
 
-        self.extra_tree = self._make_list_block(
-            right, "extra_days", on_add=self._add_extra_day
-        )
+        self.extra_tree = self._make_list_block(right, "extra_days", on_add=self._add_extra_day)
 
     def _make_list_block(self, parent, key: str, on_add):
         """Создаёт блок: список + кнопки управления."""
         # Список
-        tree = ttk.Treeview(parent, columns=("date", "weekday"), show="headings",
-                            selectmode="browse")
+        tree = ttk.Treeview(
+            parent, columns=("date", "weekday"), show="headings", selectmode="browse"
+        )
         tree.heading("date", text="Дата")
         tree.heading("weekday", text="День недели")
         tree.column("date", width=120)
@@ -104,14 +102,16 @@ class CalendarTab(ttk.Frame):
         # Кнопки
         btns = ttk.Frame(parent)
         btns.pack(fill="x", padx=5, pady=5)
-        ttk.Button(btns, text="➕ Добавить",
-                   command=on_add).pack(side="left", padx=2)
-        ttk.Button(btns, text="✏️ Редактировать",
-                   command=lambda: self._edit_selected(tree, key)).pack(side="left", padx=2)
-        ttk.Button(btns, text="🗑 Удалить",
-                   command=lambda: self._delete_selected(tree, key)).pack(side="left", padx=2)
-        ttk.Button(btns, text="🔄 Сортировать",
-                   command=lambda: self._sort_tree(tree, key)).pack(side="left", padx=2)
+        ttk.Button(btns, text="➕ Добавить", command=on_add).pack(side="left", padx=2)
+        ttk.Button(
+            btns, text="✏️ Редактировать", command=lambda: self._edit_selected(tree, key)
+        ).pack(side="left", padx=2)
+        ttk.Button(btns, text="🗑 Удалить", command=lambda: self._delete_selected(tree, key)).pack(
+            side="left", padx=2
+        )
+        ttk.Button(btns, text="🔄 Сортировать", command=lambda: self._sort_tree(tree, key)).pack(
+            side="left", padx=2
+        )
 
         return tree
 
@@ -133,8 +133,15 @@ class CalendarTab(ttk.Frame):
         """Возвращает название дня недели на русском."""
         try:
             d = datetime.date.fromisoformat(date_str)
-            names = ["Понедельник", "Вторник", "Среда", "Четверг",
-                     "Пятница", "Суббота", "Воскресенье"]
+            names = [
+                "Понедельник",
+                "Вторник",
+                "Среда",
+                "Четверг",
+                "Пятница",
+                "Суббота",
+                "Воскресенье",
+            ]
             return names[d.weekday()]
         except ValueError:
             return "❌ невалидная дата"
@@ -142,8 +149,7 @@ class CalendarTab(ttk.Frame):
     def _ask_date(self, title="Ввод даты", initial="") -> str | None:
         """Диалог ввода даты."""
         return simpledialog.askstring(
-            title, "Дата в формате YYYY-MM-DD:",
-            initialvalue=initial, parent=self
+            title, "Дата в формате YYYY-MM-DD:", initialvalue=initial, parent=self
         )
 
     def _add_holiday(self):
@@ -257,8 +263,7 @@ class ModulesTab(ttk.Frame):
         search_var.trace_add("write", lambda *_: self._filter_tree(tree, key, search_var.get()))
 
         # Список
-        tree = ttk.Treeview(parent, columns=("module",), show="headings",
-                            selectmode="browse")
+        tree = ttk.Treeview(parent, columns=("module",), show="headings", selectmode="browse")
         tree.heading("module", text="Модуль")
         tree.column("module", width=250)
         tree.pack(fill="both", expand=True, padx=5, pady=5)
@@ -268,14 +273,18 @@ class ModulesTab(ttk.Frame):
         # Кнопки
         btns = ttk.Frame(parent)
         btns.pack(fill="x", padx=5, pady=5)
-        ttk.Button(btns, text="➕ Добавить",
-                   command=lambda: self._add_module(tree, key)).pack(side="left", padx=2)
-        ttk.Button(btns, text="✏️ Редактировать",
-                   command=lambda: self._edit_selected(tree, key)).pack(side="left", padx=2)
-        ttk.Button(btns, text="🗑 Удалить",
-                   command=lambda: self._delete_selected(tree, key)).pack(side="left", padx=2)
-        ttk.Button(btns, text="🔄 Сортировать",
-                   command=lambda: self._sort_tree(tree, key)).pack(side="left", padx=2)
+        ttk.Button(btns, text="➕ Добавить", command=lambda: self._add_module(tree, key)).pack(
+            side="left", padx=2
+        )
+        ttk.Button(
+            btns, text="✏️ Редактировать", command=lambda: self._edit_selected(tree, key)
+        ).pack(side="left", padx=2)
+        ttk.Button(btns, text="🗑 Удалить", command=lambda: self._delete_selected(tree, key)).pack(
+            side="left", padx=2
+        )
+        ttk.Button(btns, text="🔄 Сортировать", command=lambda: self._sort_tree(tree, key)).pack(
+            side="left", padx=2
+        )
 
         return tree
 
@@ -297,9 +306,7 @@ class ModulesTab(ttk.Frame):
         self._fill_tree(tree, filtered)
 
     def _add_module(self, tree, key: str):
-        module = simpledialog.askstring(
-            "Добавить модуль", "Название модуля:", parent=self
-        )
+        module = simpledialog.askstring("Добавить модуль", "Название модуля:", parent=self)
         if not module:
             return
         module = module.strip()
@@ -320,8 +327,7 @@ class ModulesTab(ttk.Frame):
             return
         old_module = tree.item(sel[0])["values"][0]
         new_module = simpledialog.askstring(
-            "Редактировать модуль", "Новое название:",
-            initialvalue=old_module, parent=self
+            "Редактировать модуль", "Новое название:", initialvalue=old_module, parent=self
         )
         if not new_module or new_module == old_module:
             return
@@ -384,11 +390,11 @@ class ConfigEditorApp(tk.Tk):
         menubar = tk.Menu(self)
 
         file_menu = tk.Menu(menubar, tearoff=0)
-        file_menu.add_command(label="💾 Сохранить всё",
-                              command=self._save_all, accelerator="Ctrl+S")
+        file_menu.add_command(
+            label="💾 Сохранить всё", command=self._save_all, accelerator="Ctrl+S"
+        )
         file_menu.add_separator()
-        file_menu.add_command(label="🚪 Выход", command=self._on_close,
-                              accelerator="Alt+F4")
+        file_menu.add_command(label="🚪 Выход", command=self._on_close, accelerator="Alt+F4")
         menubar.add_cascade(label="Файл", menu=file_menu)
 
         help_menu = tk.Menu(menubar, tearoff=0)
@@ -415,15 +421,16 @@ class ConfigEditorApp(tk.Tk):
         btn_frame = ttk.Frame(self)
         btn_frame.pack(fill="x", padx=5, pady=5)
 
-        ttk.Button(btn_frame, text="💾 Сохранить всё",
-                   command=self._save_all).pack(side="right", padx=5)
-        ttk.Button(btn_frame, text="🔄 Перезагрузить",
-                   command=self._reload).pack(side="right", padx=5)
+        ttk.Button(btn_frame, text="💾 Сохранить всё", command=self._save_all).pack(
+            side="right", padx=5
+        )
+        ttk.Button(btn_frame, text="🔄 Перезагрузить", command=self._reload).pack(
+            side="right", padx=5
+        )
 
     def _build_statusbar(self):
         self.status_var = tk.StringVar(value="Готово")
-        status = ttk.Label(self, textvariable=self.status_var,
-                           relief="sunken", anchor="w")
+        status = ttk.Label(self, textvariable=self.status_var, relief="sunken", anchor="w")
         status.pack(fill="x", side="bottom")
 
     def _save_all(self):
@@ -440,7 +447,7 @@ class ConfigEditorApp(tk.Tk):
         """Перезагружает данные из файлов."""
         if not messagebox.askyesno(
             "Подтверждение",
-            "Перезагрузить данные из файлов?\nНесохранённые изменения будут потеряны."
+            "Перезагрузить данные из файлов?\nНесохранённые изменения будут потеряны.",
         ):
             return
         self.calendar_tab.data = load_json(CALENDAR_JSON)
@@ -451,7 +458,10 @@ class ConfigEditorApp(tk.Tk):
 
     def _on_close(self):
         """Обработка закрытия окна."""
-        if messagebox.askyesno("Выход", "Выйти из приложения?\nНесохранённые изменения будут потеряны."):
+        if messagebox.askyesno(
+            "Выход",
+            "Выйти из приложения?\nНесохранённые изменения будут потеряны.",
+        ):
             self.destroy()
 
     def _show_about(self):
@@ -464,7 +474,7 @@ class ConfigEditorApp(tk.Tk):
             "Горячие клавиши:\n"
             "• Ctrl+S — сохранить всё\n"
             "• Delete — удалить выбранную строку\n"
-            "• Двойной клик — редактировать"
+            "• Двойной клик — редактировать",
         )
 
 

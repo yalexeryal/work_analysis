@@ -2,10 +2,10 @@
 Модуль работы с производственным календарём РФ.
 Данные о праздниках и переносах загружаются из data/calendar.json.
 """
+
 import datetime
 import json
 from pathlib import Path
-from typing import Set
 
 from config import CALENDAR_JSON
 from logger import logger
@@ -13,6 +13,7 @@ from logger import logger
 
 class CalendarConfigError(Exception):
     """Ошибка конфигурации календаря."""
+
     pass
 
 
@@ -41,26 +42,27 @@ class RussianCalendar:
             )
 
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 data = json.load(f)
         except json.JSONDecodeError as e:
-            raise CalendarConfigError(f"Ошибка чтения JSON: {e}")
+            raise CalendarConfigError(f"Ошибка чтения JSON: {e}") from e
 
         try:
-            self.holidays_set: Set[datetime.date] = {
+            self.holidays_set: set[datetime.date] = {
                 datetime.date.fromisoformat(d) for d in data.get("holidays", [])
             }
-            self.working_weekends: Set[datetime.date] = {
+            self.working_weekends: set[datetime.date] = {
                 datetime.date.fromisoformat(d) for d in data.get("extra_days", [])
             }
         except (ValueError, TypeError) as e:
             raise CalendarConfigError(
                 f"Неверный формат даты в JSON. Ожидался YYYY-MM-DD. Ошибка: {e}"
-            )
+            ) from e
 
         logger.info(
             "Календарь загружен: %d праздников, %d рабочих суббот.",
-            len(self.holidays_set), len(self.working_weekends),
+            len(self.holidays_set),
+            len(self.working_weekends),
         )
 
     def is_working_day(self, date: datetime.date) -> bool:
@@ -77,9 +79,7 @@ class RussianCalendar:
             return True
         if date.weekday() >= 5:  # Суббота (5) или Воскресенье (6)
             return False
-        if date in self.holidays_set:
-            return False
-        return True
+        return date not in self.holidays_set
 
     def count_working_days(
         self,
@@ -108,4 +108,3 @@ class RussianCalendar:
                 count += 1
             current += datetime.timedelta(days=1)
         return count
-    

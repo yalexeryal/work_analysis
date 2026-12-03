@@ -3,6 +3,7 @@
 Отвечает за загрузку из input/, фильтрацию, обогащение и разделение на категории.
 Списки модулей загружаются из data/modules.json.
 """
+
 import datetime
 import json
 import re
@@ -11,12 +12,13 @@ from pathlib import Path
 import pandas as pd
 
 from calendar_module import RussianCalendar
-from config import Config, MODULES_JSON
+from config import MODULES_JSON, Config
 from logger import logger
 
 
 class ModulesConfigError(Exception):
     """Ошибка конфигурации модулей."""
+
     pass
 
 
@@ -44,23 +46,18 @@ class DataProcessor:
         )
 
         # Предкомпилированные regex для быстрого матчинга модулей
-        dip_pattern = (
-            r"^("
-            + "|".join(re.escape(m) for m in self.diploma_modules)
-            + r")(-.*)?$"
-        )
+        dip_pattern = r"^(" + "|".join(re.escape(m) for m in self.diploma_modules) + r")(-.*)?$"
         self.diploma_regex = re.compile(dip_pattern, re.IGNORECASE)
 
         self_pattern = (
-            r"^("
-            + "|".join(re.escape(m) for m in self.self_assignment_modules)
-            + r")(-.*)?$"
+            r"^(" + "|".join(re.escape(m) for m in self.self_assignment_modules) + r")(-.*)?$"
         )
         self.self_assign_regex = re.compile(self_pattern, re.IGNORECASE)
 
         logger.info(
             "Модули загружены: %d дипломных, %d self-assignment.",
-            len(self.diploma_modules), len(self.self_assignment_modules),
+            len(self.diploma_modules),
+            len(self.self_assignment_modules),
         )
 
     @staticmethod
@@ -78,10 +75,10 @@ class DataProcessor:
             )
 
         try:
-            with open(json_path, "r", encoding="utf-8") as f:
+            with open(json_path, encoding="utf-8") as f:
                 data = json.load(f)
         except json.JSONDecodeError as e:
-            raise ModulesConfigError(f"Ошибка чтения JSON: {e}")
+            raise ModulesConfigError(f"Ошибка чтения JSON: {e}") from e
 
         diploma = data.get("diploma_modules")
         self_assign = data.get("self_assignment_modules")
@@ -96,9 +93,7 @@ class DataProcessor:
             ("self_assignment_modules", self_assign),
         ]:
             if not all(isinstance(item, str) for item in lst):
-                raise ModulesConfigError(
-                    f"Все элементы в '{name}' должны быть строками."
-                )
+                raise ModulesConfigError(f"Все элементы в '{name}' должны быть строками.")
 
         return diploma, self_assign
 
@@ -123,9 +118,8 @@ class DataProcessor:
         mask_byu = df["БЮ"].isin(Config.VALID_BYU)
 
         # Фильтр по Продукту (для Апскилла)
-        mask_upskill_product = (
-            (df["БЮ"] == "ИТ-профессии - Апскилл")
-            & (df["Продукт"].isin(Config.ALLOWED_PRODUCTS_UPSKILL))
+        mask_upskill_product = (df["БЮ"] == "ИТ-профессии - Апскилл") & (
+            df["Продукт"].isin(Config.ALLOWED_PRODUCTS_UPSKILL)
         )
         mask_reskill = df["БЮ"] == "ИТ-профессии - Рескилл"
 
@@ -133,9 +127,7 @@ class DataProcessor:
         df_filtered = df[mask_byu & final_mask].copy()
 
         # Оставляем только нужные колонки
-        existing_cols = [
-            col for col in Config.COLUMNS_TO_KEEP if col in df_filtered.columns
-        ]
+        existing_cols = [col for col in Config.COLUMNS_TO_KEEP if col in df_filtered.columns]
         return df_filtered[existing_cols]
 
     def add_module_flags(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -146,17 +138,13 @@ class DataProcessor:
         df = df.copy()
         modules_str = df["Модуль"].astype(str)
         df["is_diploma_module"] = modules_str.str.match(self.diploma_regex, na=False)
-        df["is_self_assign_module"] = modules_str.str.match(
-            self.self_assign_regex, na=False
-        )
+        df["is_self_assign_module"] = modules_str.str.match(self.self_assign_regex, na=False)
         return df
 
     def add_sla_flags(self, df: pd.DataFrame) -> pd.DataFrame:
         """Считает рабочие дни ожидания и проставляет флаги прохождения SLA."""
         df = df.copy()
-        df["Отправлена_date"] = pd.to_datetime(
-            df["Отправлена"], errors="coerce"
-        ).dt.date
+        df["Отправлена_date"] = pd.to_datetime(df["Отправлена"], errors="coerce").dt.date
 
         # Оптимизация: векторизованный подсчёт рабочих дней
         # Генерируем диапазон дат и пред-compute рабочие дни
@@ -184,12 +172,8 @@ class DataProcessor:
                     return 0
                 # cumulative_working[today] - cumulative_working[start_date]
                 # Ключи в Series — Timestamp, конвертируем date → Timestamp
-                today_cum = cumulative_working.get(
-                    pd.Timestamp(self.today), 0
-                )
-                start_cum = cumulative_working.get(
-                    pd.Timestamp(start_date), 0
-                )
+                today_cum = cumulative_working.get(pd.Timestamp(self.today), 0)
+                start_cum = cumulative_working.get(pd.Timestamp(start_date), 0)
                 return int(today_cum - start_cum)
 
             df["wait_days"] = df["Отправлена_date"].apply(_count_working)
@@ -231,7 +215,9 @@ class DataProcessor:
             "sla_dz_passed",
             "sla_kurs_passed",
         ]
-        kurs_base_df = df[mask_kurs_base].drop(columns=cols_to_drop_for_txt, errors="ignore").copy()
+        kurs_base_df = (
+            df[mask_kurs_base].drop(columns=cols_to_drop_for_txt, errors="ignore").copy()
+        )
 
         # Для Excel: базовый датасет + фильтр по SLA
         mask_kurs_overdue = mask_kurs_base & df["sla_kurs_passed"]
@@ -240,7 +226,11 @@ class DataProcessor:
         # 🔍 DEBUG: количество строк по датасетам
         logger.debug(
             "Датасеты: Всего=%d, Дипломы=%d, ДЗ=%d, Курсовые(база)=%d, Курсовые(SLA)=%d",
-            len(df), len(diploma_df), len(dz_df), len(kurs_base_df), len(kurs_overdue_df),
+            len(df),
+            len(diploma_df),
+            len(dz_df),
+            len(kurs_base_df),
+            len(kurs_overdue_df),
         )
 
         return {

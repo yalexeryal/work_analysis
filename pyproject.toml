@@ -13,6 +13,9 @@ dependencies = [
 test = [
     "pytest>=7.0.0",
 ]
+dev = [
+    "ruff>=0.9.0",
+]
 
 [project.scripts]
 work-analysis = "main:main"

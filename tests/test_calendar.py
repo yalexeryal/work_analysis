@@ -1,10 +1,11 @@
 """Тесты производственного календаря."""
+
 import datetime
 import json
 
 import pytest
 
-from calendar_module import RussianCalendar, CalendarConfigError
+from calendar_module import CalendarConfigError, RussianCalendar
 
 
 @pytest.fixture
@@ -41,10 +42,13 @@ def test_working_weekend(sample_calendar_json):
 
 def test_count_working_days(sample_calendar_json):
     cal = RussianCalendar(json_path=sample_calendar_json)
-    assert cal.count_working_days(
-        datetime.date(2026, 7, 20),
-        datetime.date(2026, 7, 24),
-    ) == 4
+    assert (
+        cal.count_working_days(
+            datetime.date(2026, 7, 20),
+            datetime.date(2026, 7, 24),
+        )
+        == 4
+    )
 
 
 def test_missing_json(tmp_path):

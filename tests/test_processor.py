@@ -1,4 +1,5 @@
 """Тесты процессора данных."""
+
 import datetime
 import json
 
@@ -37,10 +38,10 @@ def test_module_matching_diploma(sample_modules_json, sample_calendar_json):
     df = processor.add_module_flags(df)
 
     # ✅ Используем == вместо is (pandas возвращает numpy.bool_)
-    assert df.iloc[0]["is_diploma_module"] == True   # точное совпадение
-    assert df.iloc[1]["is_diploma_module"] == True   # с номером потока
-    assert df.iloc[2]["is_diploma_module"] == True   # игнор регистра
-    assert df.iloc[3]["is_diploma_module"] == False  # НЕ должно матчиться
+    assert df.iloc[0]["is_diploma_module"]  # точное совпадение
+    assert df.iloc[1]["is_diploma_module"]  # с номером потока
+    assert df.iloc[2]["is_diploma_module"]  # игнор регистра
+    assert not df.iloc[3]["is_diploma_module"]  # НЕ должно матчиться
 
 
 def test_module_matching_self_assignment(sample_modules_json, sample_calendar_json):
@@ -52,10 +53,10 @@ def test_module_matching_self_assignment(sample_modules_json, sample_calendar_js
     df = processor.add_module_flags(df)
 
     # ✅ Используем == вместо is
-    assert df.iloc[0]["is_self_assign_module"] == True
-    assert df.iloc[1]["is_self_assign_module"] == True
-    assert df.iloc[2]["is_self_assign_module"] == False
-    assert df.iloc[3]["is_self_assign_module"] == True
+    assert df.iloc[0]["is_self_assign_module"]
+    assert df.iloc[1]["is_self_assign_module"]
+    assert not df.iloc[2]["is_self_assign_module"]
+    assert df.iloc[3]["is_self_assign_module"]
 
 
 def test_missing_modules_json(tmp_path, sample_calendar_json):

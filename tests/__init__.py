@@ -1,1 +1,1 @@
-1
+"""Tests for work_analysis package."""
