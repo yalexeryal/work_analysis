@@ -20,9 +20,10 @@ def test_save_excel_creates_file(tmp_path, monkeypatch):
     assert (tmp_path / f"test_{today}.xlsx").exists()
 
 
-def test_save_excel_empty_df(capsys):
+def test_save_excel_empty_df(caplog):
+    import logging
     df = pd.DataFrame()
-    DataExporter.save_excel(df, "empty", datetime.date.today())
-    captured = capsys.readouterr()
-    assert "⚠️" in captured.out
-    
+    with caplog.at_level(logging.WARNING, logger="work_analysis"):
+        DataExporter.save_excel(df, "empty", datetime.date.today())
+
+    assert any("Нет данных для выгрузки" in r.message for r in caplog.records)

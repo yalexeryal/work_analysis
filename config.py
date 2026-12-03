@@ -20,7 +20,7 @@ class Config:
     INPUT_FILE: Path = INPUT_DIR / "Непроверенные_работы.xlsx"
 
     VALID_BYU: List[str] = ["ИТ-профессии - Рескилл", "ИТ-профессии - Апскилл"]
-    ALLOWED_PRODUCTS_UPSKILL: List[str] = ["APBI", "APDX", "dj", "tab"]
+    ALLOWED_PRODUCTS_UPSKILL: List[str] = ["APBI", "APDX", "dj", "tab", "FDLL", "ADLL"]
 
     COLUMNS_TO_KEEP: List[str] = [
         "Модуль", "Название задания", "Ссылка на студента", "Отправлена",
@@ -31,8 +31,8 @@ class Config:
     # ==========================================
     # SLA (в рабочих днях, не считая дня сдачи)
     # ==========================================
-    SLA_DZ_DAYS: int = 3  # Исправлено на 2 (Пн -> Ср = 2 раб. дня)
-    SLA_KURS_DAYS: int = 6  # Курсовые ждут проверки 5+ рабочих дней
+    SLA_DZ_DAYS: int = 3
+    SLA_KURS_DAYS: int = 6
 
     # ==========================================
     # ДНИ НЕДЕЛИ ДЛЯ ВЫГРУЗКИ (0=Пн ... 6=Вс)

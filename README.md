@@ -25,21 +25,41 @@
 │   ├── test_processor.py
 │   └── test_exporter.py
 │
-├── requirements.txt                ← 📦 Зависимости
+├── pyproject.toml                ← 📦 Зависимости (uv)
 └── README.md                       ← 📖 Документация
 ```
+
+## 📦 Управление зависимостями (uv)
+
+Проект использует [uv](https://github.com/astral-sh/uv) — сверхбыстрый Python-пакетный менеджер.
+
+```bash
+# Установка всех зависимостей
+uv sync --all-extras
+
+# Обновление зависимостей
+uv lock --upgrade
+
+# Запуск через uv
+uv run python main.py
+uv run pytest tests/ -v
+uv run python gui_config_editor.py
+```
+
+Зависимости хранятся в `pyproject.toml`, lock-файл — `uv.lock`.
+Файл `requirements.txt` больше не используется.
 
 ## 🚀 Быстрый старт
 
 ```bash
-# 1. Установите зависимости
-pip install -r requirements.txt
+# 1. Установите зависимости через uv
+uv sync --all-extras
 
 # 2. Поместите файл в папку input/
-cp Непроверенные_работы.xlsx input/
+copy "Непроверенные_работы.xlsx" input\
 
 # 3. Запустите
-python main.py
+uv run python main.py
 ```
 
 Папки `input/`, `output/`, `data/` создаются автоматически (кроме `data/` — её нужно создать вручную и положить JSON).
@@ -48,8 +68,8 @@ python main.py
 
 | День недели | Что выгружается |
 |-------------|-----------------|
-| Пн, Ср, Пт  | ДЗ (≥2 раб. дня), Дипломы |
-| Чт          | Курсовые (≥5 раб. дней) |
+| Пн, Ср, Пт  | ДЗ (≥3 раб. дня), Дипломы |
+| Чт          | Курсовые (≥6 раб. дней) |
 
 ## 📚 Обновление списков модулей
 
@@ -74,23 +94,15 @@ python main.py
 ## 🧪 Запуск тестов
 
 ```bash
-pytest tests/ -v
+uv run pytest tests/ -v
 ```
-
-## ⚙️ Настройки
-
-Все настройки в `config.py`:
-- `SLA_DZ_DAYS = 2` — SLA для ДЗ
-- `SLA_KURS_DAYS = 5` — SLA для курсовых
-- `CHECK_DAYS_DZ_DIPLOMA = {0, 2, 4}` — дни выгрузки ДЗ/Дипломов
-- `CHECK_DAYS_KURS = {3}` — дни выгрузки курсовых
 
 ## 🛠 Редактор конфигурации (GUI)
 
 Для удобного редактирования JSON-файлов запустите:
 
 ```bash
-python gui_config_editor.py
+uv run python gui_config_editor.py
 ```
 
 Приложение позволяет:

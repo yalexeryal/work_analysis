@@ -12,6 +12,7 @@ import pandas as pd
 
 from calendar_module import RussianCalendar
 from config import Config, MODULES_JSON
+from logger import logger
 
 
 class ModulesConfigError(Exception):
@@ -57,10 +58,9 @@ class DataProcessor:
         )
         self.self_assign_regex = re.compile(self_pattern, re.IGNORECASE)
 
-        print(
-            f"📚 Модули загружены: "
-            f"{len(self.diploma_modules)} дипломных, "
-            f"{len(self.self_assignment_modules)} self-assignment."
+        logger.info(
+            "Модули загружены: %d дипломных, %d self-assignment.",
+            len(self.diploma_modules), len(self.self_assignment_modules),
         )
 
     @staticmethod
@@ -158,11 +158,41 @@ class DataProcessor:
             df["Отправлена"], errors="coerce"
         ).dt.date
 
-        df["wait_days"] = df["Отправлена_date"].apply(
-            lambda x: self.calendar.count_working_days(x, self.today)
-            if pd.notna(x)
-            else 0
-        )
+        # Оптимизация: векторизованный подсчёт рабочих дней
+        # Генерируем диапазон дат и пред-compute рабочие дни
+        min_date = df["Отправлена_date"].min()
+        max_date = df["Отправлена_date"].max()
+        if pd.isna(min_date) or pd.isna(max_date):
+            df["wait_days"] = 0
+        else:
+            # Векторизованный подсчёт: генерируем все даты от min до max
+            # и маркируем рабочие дни как 1, нерабочие как 0
+            date_range = pd.date_range(start=min_date, end=self.today, freq="D")
+            working_mask = pd.Series(
+                [1 if self.calendar.is_working_day(d.date()) else 0 for d in date_range],
+                index=date_range,
+            )
+            cumulative_working = working_mask.cumsum()
+
+            # Для каждой строки: разница кумулятивных сумм
+            def _count_working(start_date: datetime.date) -> int:
+                if pd.isna(start_date):
+                    return 0
+                # Рабочие дни с start_date+1 по today
+                start_next = start_date + datetime.timedelta(days=1)
+                if start_next > self.today:
+                    return 0
+                # cumulative_working[today] - cumulative_working[start_date]
+                # Ключи в Series — Timestamp, конвертируем date → Timestamp
+                today_cum = cumulative_working.get(
+                    pd.Timestamp(self.today), 0
+                )
+                start_cum = cumulative_working.get(
+                    pd.Timestamp(start_date), 0
+                )
+                return int(today_cum - start_cum)
+
+            df["wait_days"] = df["Отправлена_date"].apply(_count_working)
 
         df["sla_dz_passed"] = df["wait_days"] >= Config.SLA_DZ_DAYS
         df["sla_kurs_passed"] = df["wait_days"] >= Config.SLA_KURS_DAYS
@@ -207,9 +237,11 @@ class DataProcessor:
         mask_kurs_overdue = mask_kurs_base & df["sla_kurs_passed"]
         kurs_overdue_df = df[mask_kurs_overdue].drop(columns=drop_cols, errors="ignore")
 
-        # 🔍 ОТЛАДКА: выводим количество строк, чтобы видеть, где теряются данные
-        print(
-            f"🔍 Отладка датасетов: Всего={len(df)}, Дипломы={len(diploma_df)}, ДЗ={len(dz_df)}, Курсовые(база)={len(kurs_base_df)}, Курсовые(SLA)={len(kurs_overdue_df)}")
+        # 🔍 DEBUG: количество строк по датасетам
+        logger.debug(
+            "Датасеты: Всего=%d, Дипломы=%d, ДЗ=%d, Курсовые(база)=%d, Курсовые(SLA)=%d",
+            len(df), len(diploma_df), len(dz_df), len(kurs_base_df), len(kurs_overdue_df),
+        )
 
         return {
             "diploma": diploma_df,

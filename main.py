@@ -9,6 +9,7 @@ from pathlib import Path
 from calendar_module import RussianCalendar, CalendarConfigError
 from config import Config, INPUT_DIR, OUTPUT_DIR
 from exporter import DataExporter
+from logger import logger
 from processor import DataProcessor, ModulesConfigError
 
 
@@ -29,7 +30,7 @@ def _clean_directory(directory: Path, keep_files: list[str] | None = None) -> No
             elif item.is_file():
                 item.unlink(missing_ok=True)
         except Exception as e:
-            print(f"⚠️ Не удалось удалить {item}: {e}")
+            logger.warning("Не удалось удалить %s: %s", item, e)
 
 
 def ensure_directories() -> None:
@@ -51,24 +52,24 @@ def should_export_kurs() -> bool:
 def main() -> None:
     """Точка входа в приложение."""
     today = datetime.datetime.today().date()
-    print(f"🚀 Запуск скрипта. Сегодня: {today} (weekday={today.weekday()})")
-    print(f"📥 Папка входа: {INPUT_DIR}")
-    print(f"📤 Папка выхода: {OUTPUT_DIR}\n")
+    logger.info("Запуск скрипта. Сегодня: %s (weekday=%s)", today, today.weekday())
+    logger.info("Папка входа: %s", INPUT_DIR)
+    logger.info("Папка выхода: %s\n", OUTPUT_DIR)
 
-    print("🧹 Очищаю папку output/...")
+    logger.info("Очищаю папку output/...")
     _clean_directory(OUTPUT_DIR)
 
     # 1. Инициализация компонентов
     try:
         calendar = RussianCalendar()
     except CalendarConfigError as e:
-        print(f"❌ Ошибка календаря: {e}")
+        logger.error("Ошибка календаря: %s", e)
         sys.exit(1)
 
     try:
         processor = DataProcessor(calendar)
     except ModulesConfigError as e:
-        print(f"❌ Ошибка конфигурации модулей: {e}")
+        logger.error("Ошибка конфигурации модулей: %s", e)
         sys.exit(1)
 
     exporter = DataExporter()
@@ -78,51 +79,52 @@ def main() -> None:
         # 2. Базовая загрузка из input/
         try:
             df_base = processor.load_and_filter_base()
-            print(f"📥 Загружено и отфильтровано по БЮ: {len(df_base)} строк\n")
+            logger.info("Загружено и отфильтровано по БЮ: %d строк", len(df_base))
         except FileNotFoundError as e:
-            print(f"❌ {e}")
+            logger.error("%s", e)
             sys.exit(1)
         except Exception as e:
-            print(f"❌ Ошибка при чтении файла: {e}")
+            logger.error("Ошибка при чтении файла: %s", e)
             sys.exit(1)
 
         # 3. Обогащение данными
         df_enriched = processor.add_module_flags(df_base)
         df_enriched = processor.add_sla_flags(df_enriched)
 
-        # 4. Разделение на датасеты (здесь сработают отладочные принты)
+        # 4. Разделение на датасеты
         datasets = processor.get_datasets(df_enriched)
 
         # 5. Выгрузка ДЗ и Дипломов (Пн, Ср, Пт)
         if should_export_dz_diploma():
-            print("📅 Сегодня день выгрузки ДЗ и Дипломов (Пн/Ср/Пт)")
+            logger.info("Сегодня день выгрузки ДЗ и Дипломов (Пн/Ср/Пт)")
             exporter.save_excel(datasets["diploma"], "Дипломные_работы", today)
             exporter.save_excel(datasets["dz"], "Непроверенные_ДЗ", today)
         else:
-            print("📅 Сегодня не день выгрузки ДЗ и Дипломов. Пропускаем.")
+            logger.info("Сегодня не день выгрузки ДЗ и Дипломов. Пропускаем.")
 
         # 6. Выгрузка Курсовых (Чт)
         if should_export_kurs():
-            print("📅 Сегодня день выгрузки Курсовых (Чт)")
+            logger.info("Сегодня день выгрузки Курсовых (Чт)")
             # TXT из базового набора (без SLA, но с фильтрацией проверяющих внутри экспортера)
             exporter.save_kurs_txt(datasets["kurs_base"], today)
             # Excel из набора с соблюдением SLA
             exporter.save_excel(datasets["kurs"], "Курсовые_работы", today)
         else:
-            print("📅 Сегодня не день выгрузки Курсовых. Пропускаем.")
+            logger.info("Сегодня не день выгрузки Курсовых. Пропускаем.")
 
         # 7. Базовый файл сохраняем всегда
-        print()
         exporter.save_excel(df_base, "Непроверенные_работы", today)
 
-        print("\n🎉 Скрипт успешно завершён!")
-        print(f"📂 Результаты в папке: {OUTPUT_DIR}")
+        logger.info("Скрипт успешно завершён!")
+        logger.info("Результаты в папке: %s", OUTPUT_DIR)
 
     finally:
         # Выполняется всегда: и при успехе, и при любом исключении выше
-        print("\n🧹 Очищаю папку input/...")
+        logger.info("Очищаю папку input/...")
         _clean_directory(INPUT_DIR)
 
 
 if __name__ == "__main__":
+    from logger import setup_logging
+    setup_logging()
     main()

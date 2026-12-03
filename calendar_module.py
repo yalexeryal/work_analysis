@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Set
 
 from config import CALENDAR_JSON
+from logger import logger
 
 
 class CalendarConfigError(Exception):
@@ -57,10 +58,9 @@ class RussianCalendar:
                 f"Неверный формат даты в JSON. Ожидался YYYY-MM-DD. Ошибка: {e}"
             )
 
-        print(
-            f"📅 Календарь загружен: "
-            f"{len(self.holidays_set)} праздников, "
-            f"{len(self.working_weekends)} рабочих суббот."
+        logger.info(
+            "Календарь загружен: %d праздников, %d рабочих суббот.",
+            len(self.holidays_set), len(self.working_weekends),
         )
 
     def is_working_day(self, date: datetime.date) -> bool:

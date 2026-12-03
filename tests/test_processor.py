@@ -67,8 +67,10 @@ def test_missing_modules_json(tmp_path, sample_calendar_json):
 def test_sla_dz_passed(sample_modules_json, sample_calendar_json):
     cal = RussianCalendar(json_path=sample_calendar_json)
     processor = DataProcessor(cal, modules_json_path=sample_modules_json)
-    processor.today = datetime.date(2026, 7, 22)  # Ср
+    processor.today = datetime.date(2026, 7, 24)  # Пт
 
+    # 2026-07-20 (Пн) → 2026-07-24 (Пт): Вт(21), Ср(22), Чт(23), Пт(24) = 4 рабочих дня
+    # SLA_DZ_DAYS = 3 → 4 >= 3 → проходит
     data = {
         "Тип задания": ["ДЗ"],
         "Модуль": ["tab"],
@@ -87,6 +89,8 @@ def test_sla_kurs_passed(sample_modules_json, sample_calendar_json):
     processor = DataProcessor(cal, modules_json_path=sample_modules_json)
     processor.today = datetime.date(2026, 7, 24)  # Пт
 
+    # 2026-07-13 (Пн) → 2026-07-24 (Пт): ~10 рабочих дней
+    # SLA_KURS_DAYS = 6 → проходит
     data = {
         "Тип задания": ["Диплом"],
         "Модуль": ["some-kurs-module"],

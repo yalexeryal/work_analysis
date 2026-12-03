@@ -1,0 +1,29 @@
+[project]
+name = "work-analysis"
+version = "0.1.0"
+description = "Автоматизация выгрузки непроверенных работ студентов Нетологии"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
+    "xlsxwriter>=3.2.9",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0.0",
+]
+
+[project.scripts]
+work-analysis = "main:main"
+config-editor = "gui_config_editor:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 99
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
