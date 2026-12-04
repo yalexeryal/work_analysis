@@ -64,17 +64,12 @@ class DataExporter:
                     str(int(coord_id)) if isinstance(coord_id, (int, float)) else str(coord_id)
                 )
                 f.write(f"@{coord_str} \n")
-                for row in group.itertuples(index=False):
-                    # getattr работает с кириллическими именами полей NamedTuple
-                    # __getattribute__ — нет
-                    sent_date = getattr(row, col_sent)
+                for _, row in group.iterrows():
+                    sent_date = row["Отправлена"]
                     if isinstance(sent_date, pd.Timestamp):
                         sent_date = sent_date.strftime("%Y-%m-%d")
                     else:
                         sent_date = str(sent_date).split(" ")[0]
-                    module = getattr(row, col_module)
-                    task = getattr(row, col_task)
-                    link = getattr(row, col_link)
-                    f.write(f"{module}\t{task}\t{sent_date}\t{link}\n")
+                    f.write(f"{row['Модуль']}\t{row['Название задания']}\t{sent_date}\t{row['Ссылка на работу в админке']}\n")
 
         logger.info("Сохранён TXT файл: %s (%d строк)", filepath, len(df_filtered))
